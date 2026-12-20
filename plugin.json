@@ -1,0 +1,14 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "gable",
+  "displayName": "Gable",
+  "version": "0.1.0",
+  "description": "A bundle of design, UI, motion, review and security skills, with a router skill (gable) that says which one to use when.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Use gable to pick the right skills for polishing this screen",
+    "Use gable to review this UI and list findings before changing anything",
+    "Which skill should I use to add motion to this component?"
+  ],
+  "keywords": ["design", "ui", "animation", "review", "skills", "router"]
+}
