@@ -1,17 +1,17 @@
 {
-  "_note": "DRAFT grouping made from folder names only. Edit after reading each skill (see docs/FINALIZE-ROUTES.md).",
+  "_note": "Verified against every skills/*/SKILL.md. One group per skill (except gable in alwaysInclude). See skills/gable/references/when-to-use.md and conflicts.md.",
   "alwaysInclude": ["gable"],
   "budget": { "antigravityTokens": 20000 },
   "webUnsupportedExt": [".ts", ".tsx", ".jsx", ".php"],
   "groups": {
     "ui-foundations": ["better-ui", "better-interface", "better-layout", "better-typography", "better-colors", "better-accessibility", "better-writing", "fix-layout-shift", "practical-design-tips", "concentric-radius", "type-scale-ratios", "design-vocabulary"],
-    "ui-build": ["build-design", "prototype", "pick-ui-library", "design-taste-frontend", "apple-design", "emil-design-eng", "ask-emil", "ask-sonner", "hero-section-design", "button-micro-interactions", "blencorp-claude-code-kit-main-cli-kits-tailwindcss"],
-    "ui-review": ["interface-review", "explain-interface", "deslop", "unslop", "ui-anti-slop"],
+    "ui-build": ["build-design", "prototype", "pick-ui-library", "design-taste-frontend", "apple-design", "emil-design-eng", "ask-emil", "ask-sonner", "hero-section-design", "button-micro-interactions", "tailwindcss", "impeccable", "state-machine", "variant"],
+    "ui-review": ["interface-review", "explain-interface", "unslop", "ui-anti-slop", "break", "break-ui"],
     "animation": ["animate", "animate-expo", "animation-performance", "animation-vocabulary", "better-motion", "choreograph", "find-animation-opportunities", "gestures", "improve-animations", "remove-animations", "review-animations", "ux-animation-principles"],
     "taste": ["learn-taste", "arc-vhs-crt", "pragen-luxury-precision", "pragen-3d-showcase", "desire-through-disruption", "odometer-studio", "code-as-copy", "pixel-grid-modernism", "ink-on-black-cover", "flat-block-glyph"],
     "mobile": ["mobile-native", "kotlin", "write-swift"],
-    "code": ["bettercode", "thermo-nuclear-code-quality-review", "improve-codebase-architecture", "migrate-oxlint-config", "security-audit", "app-security-audit", "create-verification-skill"],
-    "process": ["grill-me", "antigravity-prompt-writer"]
+    "code": ["bettercode", "deslop", "thermo-nuclear-code-quality-review", "improve-codebase-architecture", "migrate-oxlint-config", "security-audit", "app-security-audit", "create-verification-skill"],
+    "process": ["grill-me", "antigravity-prompt-writer", "afk", "upskill"]
   },
   "profiles": {
     "ui": { "groups": ["ui-foundations", "ui-build", "ui-review"] },
