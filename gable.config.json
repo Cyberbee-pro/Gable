@@ -1,6 +1,8 @@
 {
   "_note": "Verified against every skills/*/SKILL.md. One group per skill (except gable in alwaysInclude). See skills/gable/references/when-to-use.md and conflicts.md.",
   "alwaysInclude": ["gable"],
+  "defaultProfile": "all",
+  "confirmAbove": 25,
   "budget": { "antigravityTokens": 20000 },
   "webUnsupportedExt": [".ts", ".tsx", ".jsx", ".php"],
   "groups": {
@@ -14,6 +16,7 @@
     "process": ["grill-me", "antigravity-prompt-writer", "afk", "upskill"]
   },
   "profiles": {
+    "all": { "all": true, "description": "Every valid skill in skills/" },
     "ui": { "groups": ["ui-foundations", "ui-build", "ui-review"] },
     "motion": { "groups": ["animation"] },
     "review": { "groups": ["ui-review", "ui-foundations", "code"] },

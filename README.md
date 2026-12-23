@@ -10,7 +10,7 @@ It is two things at once:
 ```
 gable/
 ├─ plugin.json              Antigravity plugin manifest
-├─ package.json             npm package, bin: gable
+├─ package.json             npm package gable-skills (bin: gable, gable-skills)
 ├─ gable.config.json        groups, profiles, token budget (edit this)
 ├─ bin/gable.mjs            the CLI (no dependencies, Node 18+)
 ├─ assets/logo.svg
@@ -48,28 +48,30 @@ This regenerates `skills/gable/references/catalog.md` (and the same list inside 
 ```bash
 agy plugin validate --strict .          # run once before installing
 agy plugin install ./gable              # local folder
-agy plugin install https://github.com/<you>/<repo>    # or from GitHub
+agy plugin install https://github.com/Cyberbee-pro/Gable    # or from GitHub
 agy plugin list
 ```
 
 Plugins install to `~/.gemini/config/plugins/gable`, and Antigravity uses every skill in `skills/`. Bump `version` in `plugin.json` on each release so installed copies update.
 
-### B. A subset through npx (any target)
+### B. Install through npx (any target)
 
 ```bash
-npx gable-skills install --target antigravity --scope global --profile ui
-npx gable-skills install --target antigravity --only gable,ui-anti-slop,practical-design-tips
-npx gable-skills install --target gemini-cli --scope workspace --group animation
-npx gable-skills install --target claude --scope global --profile full --dry-run
-npx gable-skills uninstall --target antigravity --scope global
+npx gable-skills                                  # installs all skills into ./.agents/skills (asks above 25; pass --yes in scripts)
+npx gable-skills install ui -g                    # global install of the ui profile
+npx gable-skills install gable,ui-anti-slop -n    # dry-run specific skills
+npx gable-skills install animation -t gemini-cli  # workspace install of the animation group
+npx gable-skills install full -t claude -g -n     # global Claude dry-run
+npx gable-skills uninstall -g                     # remove what Gable installed globally
 ```
 
-Run it straight from GitHub without publishing: `npx github:<you>/<repo> install ...`
+Prefer a short command? Run `npm i -g gable-skills`, then use `gable`.
+
+Run it straight from GitHub without publishing: `npx github:Cyberbee-pro/Gable install ...`
 
 | Target | workspace | global |
 |---|---|---|
 | `antigravity` | `.agents/skills` | `~/.gemini/config/skills` |
-| `gemini-cli` | `.gemini/skills` | `~/.gemini/skills` |
 | `claude` | `.claude/skills` | `~/.claude/skills` |
 
 Any other folder: `--dir <path>`. `gable paths` prints the table for your machine.
@@ -101,15 +103,5 @@ Antigravity gives all customizations (skills, MCP, workflows, subagents) one sha
 | `pack` | zip skills for Gemini web |
 | `paths` | show target folders |
 
-Selectors work on `list`, `install`, `uninstall` and `pack`: `--profile`, `--group`, `--only`, `--skip`. The `gable` router is always included.
+Selectors work on `list`, `install`, `uninstall` and `pack`: positional shorthand (`[profile|group|a,b]`), `--profile`, `--group`, `--only`, `--skip`. Running `npx gable-skills` with no command or `install` with no selector defaults to profile `all` (every valid skill). Short flags: `-g` (`--scope global`), `-n` (`--dry-run`), `-t <target>` (`--target <target>`). Use `--yes` to skip confirmation when installing more than `confirmAbove` skills (25 by default). The `gable` router is always included.
 
-## 6. Publishing
-
-1. `npm login`, then `npm publish` (the package name `gable-skills` was free when this was written; `gable` is taken). Set a real `license` first.
-2. Or push to GitHub and use `npx github:<you>/<repo>` and `agy plugin install https://github.com/<you>/<repo>`.
-
-**Licensing:** this repository bundles other people's skills. Before making it public, check each skill's license. If any are not yours to redistribute, keep the repository private, or leave those skills out and let `gable import` bring them in on each machine.
-
-## Not verified here
-
-The CLI was tested against stub skills with Node 22. `agy plugin validate` could not be run in this environment, so run it once yourself. Antigravity target paths come from its documentation; confirm them with `gable paths` and a `--dry-run` before relying on `--scope global`.
