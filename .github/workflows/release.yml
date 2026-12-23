@@ -7,6 +7,7 @@ on:
 permissions:
   id-token: write # Required for npm OIDC trusted publishing
   contents: write # Required to create the GitHub Release
+  packages: write # Required to publish mirror to GitHub Packages
 
 jobs:
   route-release:
@@ -114,3 +115,13 @@ jobs:
           draft: false
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish mirror to GitHub Packages
+        if: steps.versioning.outputs.PUBLISH_NPM == 'true'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          npm pkg set name="@cyberbee-pro/gable-skill"
+          npm config set @cyberbee-pro:registry https://npm.pkg.github.com
+          npm config set //npm.pkg.github.com/:_authToken "$NODE_AUTH_TOKEN"
+          npm publish --access public
