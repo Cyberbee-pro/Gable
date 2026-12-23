@@ -32,5 +32,9 @@
     "ui",
     "skills"
   ],
-  "license": " Apache-2.0 License"
+  "license": " Apache-2.0 License",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Cyberbee-pro/Gable.git"
+  }
 }
