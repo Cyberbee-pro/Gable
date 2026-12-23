@@ -411,11 +411,11 @@ function cmdPaths() {
   for (const [t, d] of Object.entries(TARGETS)) console.log(`${t.padEnd(11)} workspace: ${d.workspace()}\n${"".padEnd(11)} global:    ${d.global()}`);
 }
 function help() {
-  console.log(`${C.b}gable-skills${C.x} ${pkg.version}  skill bundle manager
+  console.log(`${C.b}gable-skill${C.x} ${pkg.version}  skill bundle manager
 
-Usage: npx gable-skills [command] [profile|group|a,b] [options]
+Usage: npx gable-skill [command] [profile|group|a,b] [options]
        (with no command, defaults to: install all into ./.agents/skills)
-       (or install globally with: npm i -g gable-skills && gable)
+       (or install globally with: npm i -g gable-skill && gable)
 
   list        [profile|group|a,b] [--group g] [--profile p] [--only a,b]   show skills
   doctor      [--strict] [--json]                                          validate every skill, estimate token cost
@@ -431,11 +431,11 @@ Usage: npx gable-skills [command] [profile|group|a,b] [options]
 Short flags: -g (--scope global), -n (--dry-run), -t <target> (--target <target>)
 
 Examples
-  npx gable-skills
-  npx gable-skills install ui -g
-  npx gable-skills install gable,ui-anti-slop -n
-  npx gable-skills install all --yes
-  npx gable-skills doctor`);
+  npx gable-skill
+  npx gable-skill install ui -g
+  npx gable-skill install gable,ui-anti-slop -n
+  npx gable-skill install all --yes
+  npx gable-skill doctor`);
 }
 
 const argv = process.argv.slice(2);

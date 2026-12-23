@@ -5,12 +5,12 @@ One repository for a whole collection of agent skills, a router skill (`gable`) 
 It is two things at once:
 
 - an **Antigravity plugin** (`plugin.json` + `skills/`), installed with `agy plugin install`
-- an **npm package** (`gable-skills`) whose CLI copies chosen skills into Antigravity, Gemini CLI or Claude Code, or zips them for Gemini web
+- an **npm package** (`gable-skill`) whose CLI copies chosen skills into Antigravity, Gemini CLI or Claude Code, or zips them for Gemini web
 
 ```
 gable/
 ├─ plugin.json              Antigravity plugin manifest
-├─ package.json             npm package gable-skills (bin: gable, gable-skills)
+├─ package.json             npm package gable-skill (bin: gable, gable-skill)
 ├─ gable.config.json        groups, profiles, token budget (edit this)
 ├─ bin/gable.mjs            the CLI (no dependencies, Node 18+)
 ├─ assets/logo.svg
@@ -57,15 +57,15 @@ Plugins install to `~/.gemini/config/plugins/gable`, and Antigravity uses every 
 ### B. Install through npx (any target)
 
 ```bash
-npx gable-skills                                  # installs all skills into ./.agents/skills (asks above 25; pass --yes in scripts)
-npx gable-skills install ui -g                    # global install of the ui profile
-npx gable-skills install gable,ui-anti-slop -n    # dry-run specific skills
-npx gable-skills install animation -t gemini-cli  # workspace install of the animation group
-npx gable-skills install full -t claude -g -n     # global Claude dry-run
-npx gable-skills uninstall -g                     # remove what Gable installed globally
+npx gable-skill                                  # installs all skills into ./.agents/skills (asks above 25; pass --yes in scripts)
+npx gable-skill install ui -g                    # global install of the ui profile
+npx gable-skill install gable,ui-anti-slop -n    # dry-run specific skills
+npx gable-skill install animation -t gemini-cli  # workspace install of the animation group
+npx gable-skill install full -t claude -g -n     # global Claude dry-run
+npx gable-skill uninstall -g                     # remove what Gable installed globally
 ```
 
-Prefer a short command? Run `npm i -g gable-skills`, then use `gable`.
+Prefer a short command? Run `npm i -g gable-skill`, then use `gable`.
 
 Run it straight from GitHub without publishing: `npx github:Cyberbee-pro/Gable install ...`
 
@@ -103,5 +103,5 @@ Antigravity gives all customizations (skills, MCP, workflows, subagents) one sha
 | `pack` | zip skills for Gemini web |
 | `paths` | show target folders |
 
-Selectors work on `list`, `install`, `uninstall` and `pack`: positional shorthand (`[profile|group|a,b]`), `--profile`, `--group`, `--only`, `--skip`. Running `npx gable-skills` with no command or `install` with no selector defaults to profile `all` (every valid skill). Short flags: `-g` (`--scope global`), `-n` (`--dry-run`), `-t <target>` (`--target <target>`). Use `--yes` to skip confirmation when installing more than `confirmAbove` skills (25 by default). The `gable` router is always included.
+Selectors work on `list`, `install`, `uninstall` and `pack`: positional shorthand (`[profile|group|a,b]`), `--profile`, `--group`, `--only`, `--skip`. Running `npx gable-skill` with no command or `install` with no selector defaults to profile `all` (every valid skill). Short flags: `-g` (`--scope global`), `-n` (`--dry-run`), `-t <target>` (`--target <target>`). Use `--yes` to skip confirmation when installing more than `confirmAbove` skills (25 by default). The `gable` router is always included.
 
