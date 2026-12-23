@@ -1,5 +1,7 @@
 # Gable
 
+![Full Banner](banner.png)
+
 One repository for a whole collection of agent skills, a router skill (`gable`) that says which skill to use when, and an installer that works through `npx`.
 
 It is two things at once:
