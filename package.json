@@ -1,6 +1,6 @@
 {
   "name": "gable-skills",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "A bundle of design, UI, motion, review and security agent skills with a router skill (gable) and an installer for Antigravity, Gemini CLI and Claude Code.",
   "type": "module",
   "bin": {
