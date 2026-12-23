@@ -41,7 +41,7 @@ Inventory of all 70 skills in `skills/`. Values come strictly from files present
 | `find-animation-opportunities` | unknown | no | unknown |
 | `fix-layout-shift` | unknown | no | unknown |
 | `flat-block-glyph` | unknown | no | unknown |
-| `gable` | repository root (`package.json`: `gable-skills`) | no | `UNLICENSED` (quoted from root `package.json`: `"license": "UNLICENSED"`) |
+| `gable` | repository root (`package.json`: `gable-skill`) | no | `UNLICENSED` (quoted from root `package.json`: `"license": "UNLICENSED"`) |
 | `gestures` | unknown | no | unknown |
 | `grill-me` | unknown | no | unknown |
 | `hero-section-design` | unknown | no | unknown |
