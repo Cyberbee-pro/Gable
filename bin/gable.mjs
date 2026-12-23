@@ -4,6 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
+import readline from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -15,12 +16,16 @@ const TTY = process.stdout.isTTY && !process.env.NO_COLOR;
 const C = TTY ? { r: "\x1b[31m", y: "\x1b[33m", g: "\x1b[32m", d: "\x1b[2m", b: "\x1b[1m", x: "\x1b[0m" } : { r: "", y: "", g: "", d: "", b: "", x: "" };
 
 // ---------- args ----------
-const BOOL = new Set(["force", "dry-run", "link", "strict", "json", "fix-names", "all", "help"]);
+const BOOL = new Set(["force", "dry-run", "link", "strict", "json", "fix-names", "all", "help", "yes", "version"]);
 function parseArgs(argv) {
   const a = { _: [] };
   for (let i = 0; i < argv.length; i++) {
     const t = argv[i];
-    if (t.startsWith("--")) {
+    if (t === "-g") a.scope = "global";
+    else if (t === "-n") a["dry-run"] = true;
+    else if (t === "-t") a.target = argv[++i];
+    else if (t.startsWith("-t=")) a.target = t.slice(3);
+    else if (t.startsWith("--")) {
       const eq = t.indexOf("=");
       const k = eq === -1 ? t.slice(2) : t.slice(2, eq);
       let v = eq === -1 ? undefined : t.slice(eq + 1);
@@ -161,6 +166,23 @@ function cmdDoctor(a) {
 }
 
 // ---------- selection ----------
+function applyShorthand(a, skills, cfg) {
+  if (a.profile || a.group || a.only || !a._[0]) return;
+  const arg = a._[0];
+  const profiles = cfg.profiles || {};
+  const groups = cfg.groups || {};
+  const byName = new Set(skills.filter(valid).map((s) => s.dir));
+  const list = csv(arg);
+  if (arg === "all" || Object.hasOwn(profiles, arg)) a.profile = arg;
+  else if (Object.hasOwn(groups, arg)) a.group = arg;
+  else if (list.length > 0 && list.every((n) => byName.has(n))) a.only = arg;
+  else {
+    const pNames = [...new Set(["all", ...Object.keys(profiles)])].join(", ");
+    const gNames = Object.keys(groups).join(", ");
+    console.error(`${C.r}Unknown selector: ${arg}${C.x}\nValid profiles: ${pNames}\nValid groups:   ${gNames}\nOr pass a comma-separated list of valid skill names.`);
+    process.exit(1);
+  }
+}
 function pick(skills, cfg, a, quiet = false) {
   const byName = new Map(skills.filter(valid).map((s) => [s.dir, s]));
   let names = new Set();
@@ -175,6 +197,7 @@ function pick(skills, cfg, a, quiet = false) {
     }
     for (const p of csv(a.profile)) {
       const def = (cfg.profiles || {})[p];
+      if (p === "all" || (def && def.all)) { byName.forEach((_, n) => names.add(n)); continue; }
       if (!def) { unknown.push(`profile:${p}`); continue; }
       for (const g of def.groups || []) ((cfg.groups || {})[g] || []).filter((n) => byName.has(n)).forEach((n) => names.add(n));
       (def.include || []).filter((n) => byName.has(n)).forEach((n) => names.add(n));
@@ -217,6 +240,7 @@ function cmdIndex() {
 function cmdList(a) {
   const cfg = loadConfig();
   const skills = discover();
+  applyShorthand(a, skills, cfg);
   const gm = groupMap(cfg);
   const set = a.group || a.profile || a.only ? pick(skills, cfg, a) : skills;
   for (const s of set) {
@@ -242,13 +266,30 @@ function targetDir(a) {
 }
 const readManifest = (dir) => { try { return JSON.parse(fs.readFileSync(path.join(dir, MANIFEST), "utf8")); } catch { return { gable: pkg.version, skills: {} }; } };
 const copyFilter = (src) => { const b = path.basename(src); return !b.startsWith(".") && b !== "node_modules"; };
-function cmdInstall(a) {
+async function cmdInstall(a) {
   const cfg = loadConfig();
   const all = discover();
+  applyShorthand(a, all, cfg);
+  if (!a.profile && !a.group && !a.only) {
+    const dp = cfg.defaultProfile || "all";
+    a.profile = dp;
+    console.log(`No profile given; installing '${dp}' skills.`);
+  }
   const set = pick(all, cfg, a);
   const dir = targetDir(a);
   const man = readManifest(dir);
   const dry = !!a["dry-run"];
+  const limit = cfg.confirmAbove ?? 25;
+  if (!dry && !a.yes && set.length > limit) {
+    if (!process.stdout.isTTY) {
+      console.error(`${C.r}Refusing to install ${set.length} skills (above confirmAbove=${limit}) without an interactive terminal. Re-run with --yes or choose a smaller profile.${C.x}`);
+      process.exit(1);
+    }
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+    const ans = (await rl.question(`About to install ${set.length} skills into ${dir}. Continue? [y/N] `)).trim();
+    rl.close();
+    if (!/^y(es)?$/i.test(ans)) { console.log("Cancelled."); process.exit(1); }
+  }
   console.log(`${C.b}Installing ${set.length} skills -> ${dir}${C.x}${dry ? " (dry run)" : ""}`);
   if (!dry) fs.mkdirSync(dir, { recursive: true });
   let done = 0, skipped = 0;
@@ -270,13 +311,19 @@ function cmdInstall(a) {
   if (!dry) fs.writeFileSync(path.join(dir, MANIFEST), JSON.stringify({ ...man, gable: pkg.version }, null, 2));
   const tk = set.reduce((n, s) => n + tokens(s), 0);
   console.log(`\n${done} ${dry ? "would be installed" : "installed"}, ${skipped} skipped. Estimated name+description cost: ~${tk} tokens.`);
-  if (!dry) console.log(`Restart the session (or run /skills reload in the CLI) to pick them up.`);
+  if (!dry) {
+    console.log(`Installed ${done} skills into ${dir}.`);
+    console.log(`Start a new Antigravity conversation, then try /gable`);
+  }
 }
 const isLink = (p) => { try { return fs.lstatSync(p).isSymbolicLink(); } catch { return false; } };
 function cmdUninstall(a) {
   const dir = targetDir(a);
   const man = readManifest(dir);
-  const want = a.only || a.group || a.profile ? new Set(pick(discover(), loadConfig(), a).map((s) => s.dir)) : null;
+  const cfg = loadConfig();
+  const skills = discover();
+  applyShorthand(a, skills, cfg);
+  const want = a.only || a.group || a.profile ? new Set(pick(skills, cfg, a).map((s) => s.dir)) : null;
   let n = 0;
   for (const name of Object.keys(man.skills)) {
     if (want && !want.has(name)) continue;
@@ -345,7 +392,10 @@ function zip(entries) {
   return Buffer.concat([...parts, cd, end]);
 }
 function cmdPack(a) {
-  const set = pick(discover(), loadConfig(), a);
+  const cfg = loadConfig();
+  const skills = discover();
+  applyShorthand(a, skills, cfg);
+  const set = pick(skills, cfg, a);
   const out = path.resolve(a.out && a.out !== true ? a.out : path.join(ROOT, "dist"));
   fs.mkdirSync(out, { recursive: true });
   for (const s of set) {
@@ -361,36 +411,45 @@ function cmdPaths() {
   for (const [t, d] of Object.entries(TARGETS)) console.log(`${t.padEnd(11)} workspace: ${d.workspace()}\n${"".padEnd(11)} global:    ${d.global()}`);
 }
 function help() {
-  console.log(`${C.b}gable${C.x} ${pkg.version}  skill bundle manager
+  console.log(`${C.b}gable-skills${C.x} ${pkg.version}  skill bundle manager
 
-Usage: gable <command> [options]
+Usage: npx gable-skills [command] [profile|group|a,b] [options]
+       (with no command, defaults to: install all into ./.agents/skills)
+       (or install globally with: npm i -g gable-skills && gable)
 
-  list        [--group g] [--profile p] [--only a,b]   show skills
-  doctor      [--strict] [--json]                       validate every skill, estimate token cost
-  index                                                 regenerate references/catalog.md from the skills' own frontmatter
-  import      <folder> [--fix-names] [--dry-run]        copy skill folders into skills/ (fixes invalid folder names)
-  install     [--target antigravity|gemini-cli|claude] [--scope workspace|global] [--dir <path>]
-              [--profile p] [--group g,..] [--only a,b] [--skip a,b] [--link] [--force] [--dry-run]
+  list        [profile|group|a,b] [--group g] [--profile p] [--only a,b]   show skills
+  doctor      [--strict] [--json]                                          validate every skill, estimate token cost
+  index                                                                    regenerate references/catalog.md from the skills' own frontmatter
+  import      <folder> [--fix-names] [--dry-run]                           copy skill folders into skills/ (fixes invalid folder names)
+  install     [profile|group|a,b] [-t antigravity|gemini-cli|claude] [-g] [--scope workspace|global] [--dir <path>]
+              [--profile p] [--group g,..] [--only a,b] [--skip a,b] [--link] [--force] [--yes] [-n|--dry-run]
   uninstall   (same targeting options; removes only what Gable installed)
-  pack        [--out dist] [--only a,b]                 zip each skill for Gemini web upload
-  paths                                                 show where each target looks for skills
+  pack        [profile|group|a,b] [--out dist] [--only a,b]                zip each skill for Gemini web upload
+  paths                                                                    show where each target looks for skills
   version
 
+Short flags: -g (--scope global), -n (--dry-run), -t <target> (--target <target>)
+
 Examples
-  npx gable-skills install --target antigravity --scope global --profile ui
-  npx gable-skills install --only gable,ui-anti-slop --dry-run
+  npx gable-skills
+  npx gable-skills install ui -g
+  npx gable-skills install gable,ui-anti-slop -n
+  npx gable-skills install all --yes
   npx gable-skills doctor`);
 }
 
-const [cmd, ...rest] = process.argv.slice(2);
+const argv = process.argv.slice(2);
+const hasCmd = argv.length > 0 && !argv[0].startsWith("-");
+const cmd = hasCmd ? argv[0] : undefined;
+const rest = hasCmd ? argv.slice(1) : argv;
 const args = parseArgs(rest);
-if (!cmd || cmd === "help" || args.help) help();
-else if (cmd === "version" || cmd === "--version") console.log(pkg.version);
+if (cmd === "help" || args.help) help();
+else if (cmd === "version" || args.version) console.log(pkg.version);
+else if (!cmd || cmd === "install") await cmdInstall(args);
 else if (cmd === "list") cmdList(args);
 else if (cmd === "doctor") cmdDoctor(args);
 else if (cmd === "index") cmdIndex();
 else if (cmd === "import") cmdImport(args);
-else if (cmd === "install") cmdInstall(args);
 else if (cmd === "uninstall") cmdUninstall(args);
 else if (cmd === "pack") cmdPack(args);
 else if (cmd === "paths") cmdPaths();

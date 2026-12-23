@@ -3,7 +3,10 @@
   "version": "0.1.0",
   "description": "A bundle of design, UI, motion, review and security agent skills with a router skill (gable) and an installer for Antigravity, Gemini CLI and Claude Code.",
   "type": "module",
-  "bin": { "gable": "bin/gable.mjs" },
+  "bin": {
+    "gable": "./bin/gable.mjs",
+    "gable-skills": "./bin/gable.mjs"
+  },
   "files": ["bin", "skills", "assets", "docs", "plugin.json", "gable.config.json", "README.md"],
   "scripts": {
     "doctor": "node bin/gable.mjs doctor",
