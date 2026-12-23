@@ -1,0 +1,116 @@
+name: Release & Publish
+
+on:
+  push:
+    branches: [main, master]
+
+permissions:
+  id-token: write # Required for npm OIDC trusted publishing
+  contents: write # Required to create the GitHub Release
+
+jobs:
+  route-release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0 # Needed to read full tag history
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+
+      - name: Parse commit flags and calculate version
+        id: versioning
+        env:
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          # Detect release mode safely from commit message
+          if [[ "$COMMIT_MSG" =~ --prod(-V-[0-9]+\.[0-9]+)?($|[[:space:]]) ]]; then
+            echo "SHOULD_RELEASE=true" >> "$GITHUB_OUTPUT"
+            echo "IS_PRERELEASE=false" >> "$GITHUB_OUTPUT"
+            echo "PUBLISH_NPM=true" >> "$GITHUB_OUTPUT"
+            echo "🎯 Target: OFFICIAL PRODUCTION RELEASE (npm + GitHub)"
+          elif [[ "$COMMIT_MSG" =~ --noprod(-V-[0-9]+\.[0-9]+)?($|[[:space:]]) ]]; then
+            echo "SHOULD_RELEASE=true" >> "$GITHUB_OUTPUT"
+            echo "IS_PRERELEASE=true" >> "$GITHUB_OUTPUT"
+            echo "PUBLISH_NPM=false" >> "$GITHUB_OUTPUT"
+            echo "🧪 Target: PRE-RELEASE (GitHub only, skipping npm)"
+          else
+            echo "SHOULD_RELEASE=false" >> "$GITHUB_OUTPUT"
+            echo "PUBLISH_NPM=false" >> "$GITHUB_OUTPUT"
+            echo "No release flags detected. Running checks only."
+            exit 0
+          fi
+
+          # Extract optional -V-x.y override (e.g., --prod-V-0.2 -> 0.2)
+          REQ_XY=$(echo "$COMMIT_MSG" | grep -oE -- '-V-[0-9]+\.[0-9]+' | head -n 1 | sed 's/^-V-//' || true)
+
+          if [ -n "$REQ_XY" ]; then
+            BASE_XY="$REQ_XY"
+            LAST_MATCH=$(git tag -l "v${BASE_XY}.*" 2>/dev/null | sort -V | tail -n 1 || echo "")
+            if [ -z "$LAST_MATCH" ]; then
+              PATCH=0
+            else
+              LAST_PATCH="${LAST_MATCH##*.}"
+              LAST_PATCH="${LAST_PATCH%%-*}"
+              PATCH=$((10#$LAST_PATCH + 1))
+            fi
+          else
+            # No -V-x.y specified: increment patch from the latest v* tag (fallback to package.json)
+            LATEST_TAG=$(git tag -l "v*" 2>/dev/null | sort -V | tail -n 1 || echo "")
+            if [ -z "$LATEST_TAG" ]; then
+              CUR_VER=$(node -p "require('./package.json').version")
+              BASE_XY="${CUR_VER%.*}"
+              PATCH=$((10#${CUR_VER##*.} + 1))
+            else
+              CLEAN_VER="${LATEST_TAG#v}"
+              CLEAN_VER="${CLEAN_VER%%-*}"
+              BASE_XY="${CLEAN_VER%.*}"
+              PATCH=$((10#${CLEAN_VER##*.} + 1))
+            fi
+          fi
+
+          # Collision firewall: keep bumping patch until tag is free
+          TARGET_VER="${BASE_XY}.${PATCH}"
+          FINAL_TAG="v${TARGET_VER}"
+          while git rev-parse "$FINAL_TAG" >/dev/null 2>&1; do
+            echo "⚠️ Tag $FINAL_TAG already exists, incrementing patch..."
+            PATCH=$((PATCH + 1))
+            TARGET_VER="${BASE_XY}.${PATCH}"
+            FINAL_TAG="v${TARGET_VER}"
+          done
+
+          echo "Final version: $TARGET_VER (tag: $FINAL_TAG)"
+          echo "VERSION=$TARGET_VER" >> "$GITHUB_OUTPUT"
+          echo "TAG_NAME=$FINAL_TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Verify syntax and run doctor
+        run: |
+          node --check bin/gable.mjs
+          node bin/gable.mjs doctor
+
+      - name: Bump package.json version and publish to npm
+        if: steps.versioning.outputs.PUBLISH_NPM == 'true'
+        env:
+          TARGET_VERSION: ${{ steps.versioning.outputs.VERSION }}
+        run: |
+          npm version "$TARGET_VERSION" --no-git-tag-version --allow-same-version
+          npm publish --provenance --access public
+
+      - name: Create GitHub Release
+        if: steps.versioning.outputs.SHOULD_RELEASE == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.versioning.outputs.TAG_NAME }}
+          name: gable-skill ${{ steps.versioning.outputs.TAG_NAME }}
+          prerelease: ${{ steps.versioning.outputs.IS_PRERELEASE }}
+          generate_release_notes: true
+          draft: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
